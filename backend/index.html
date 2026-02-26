@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JobRadar — Real-Time Job Intelligence</title>
+    <meta name="description" content="AI-powered job aggregation from 8+ sources. Find your dream role in seconds." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #07070d;
+            --surface: #10101a;
+            --surface2: #16162a;
+            --border: rgba(255, 255, 255, 0.07);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            --primary: #7c6af7;
+            --primary-glow: rgba(124, 106, 247, 0.35);
+            --cyan: #22d3ee;
+            --green: #4ade80;
+            --amber: #fbbf24;
+            --red: #f87171;
+            --text: #f1f5f9;
+            --muted: #64748b;
+            --muted2: #94a3b8;
+        }
+
+        [data-theme="light"] {
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --surface2: #f1f5f9;
+            --border: rgba(0, 0, 0, 0.08);
+            --border-hover: rgba(0, 0, 0, 0.18);
+            --primary: #6d56f5;
+            --primary-glow: rgba(109, 86, 245, 0.2);
+            --cyan: #0891b2;
+            --green: #16a34a;
+            --amber: #d97706;
+            --red: #dc2626;
+            --text: #0f172a;
+            --muted: #94a3b8;
+            --muted2: #475569;
+        }
+
+        /* Smooth theme transition on bg/border/color — NOT transforms (prevents overlap glitch) */
+        *,
+        *::before,
+        *::after {
+            transition-property: background-color, border-color, color, box-shadow, opacity;
+            transition-duration: .25s;
+            transition-timing-function: ease;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* ── NOISE + GRID OVERLAY ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(124, 106, 247, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(124, 106, 247, 0.04) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── NAVBAR ── */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 48px;
+            height: 64px;
+            background: rgba(7, 7, 13, 0.8);
+            backdrop-filter: blur(24px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-brand {
+            font-family: 'Syne', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .nav-brand span:first-child {
+            color: #fff;
+        }
+
+        .nav-brand span:last-child {
+            color: var(--primary);
+        }
+
+        .nav-badge {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 1px;
+            background: var(--primary-glow);
+            color: var(--primary);
+            border: 1px solid rgba(124, 106, 247, 0.4);
+            border-radius: 4px;
+            padding: 2px 8px;
+            margin-left: 8px;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 32px;
+        }
+
+        .nav-links a {
+            color: var(--muted2);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color .2s;
+        }
+
+        .nav-links a:hover {
+            color: #fff;
+        }
+
+        .nav-cta {
+            background: var(--primary);
+            color: #fff !important;
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-weight: 600 !important;
+            transition: opacity .2s !important;
+        }
+
+        .nav-cta:hover {
+            opacity: 0.85;
+        }
+
+        .nav-home {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted2);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color .2s;
+        }
+
+        .nav-home:hover {
+            color: #fff;
+        }
+
+        .nav-settings-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--muted2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all .2s;
+            flex-shrink: 0;
+        }
+
+        .nav-settings-btn:hover {
+            background: rgba(124, 106, 247, 0.12);
+            border-color: rgba(124, 106, 247, 0.4);
+            color: var(--primary);
+            transform: rotate(45deg);
+        }
+
+        /* Settings panel */
+        .settings-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(6px);
+            z-index: 400;
+        }
+
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            right: -440px;
+            width: 420px;
+            height: 100vh;
+            background: #0c0c15;
+            border-left: 1px solid var(--border);
+            z-index: 500;
+            transition: right .35s cubic-bezier(.4, 0, .2, 1);
+            display: flex;
+            flex-direction: column;
+            padding: 32px;
+            gap: 28px;
+            overflow-y: auto;
+        }
+
+        .settings-panel.open {
+            right: 0;
+        }
+
+        .settings-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .settings-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--muted2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all .2s;
+        }
+
+        .settings-close:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+        }
+
+        .settings-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .settings-group-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 13px 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .toggle {
+            position: relative;
+            width: 42px;
+            height: 22px;
+        }
+
+        .toggle input {
+            display: none;
+        }
+
+        .toggle-track {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 99px;
+            cursor: pointer;
+            transition: background .25s;
+        }
+
+        .toggle-track::before {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            transition: transform .25s;
+        }
+
+        .toggle input:checked+.toggle-track {
+            background: var(--primary);
+        }
+
+        .toggle input:checked+.toggle-track::before {
+            transform: translateX(20px);
+        }
+
+        /* ── HERO ── */
+        .hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 120px 24px 80px;
+            z-index: 1;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            height: 600px;
+            background: radial-gradient(ellipse at center, rgba(124, 106, 247, 0.18) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 1.2px;
+            color: var(--cyan);
+            border: 1px solid rgba(34, 211, 238, 0.3);
+            background: rgba(34, 211, 238, 0.07);
+            padding: 6px 14px;
+            border-radius: 100px;
+            margin-bottom: 32px;
+            text-transform: uppercase;
+            animation: fadeInUp .6s ease forwards;
+        }
+
+        .hero-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 8px var(--cyan);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.6;
+                transform: scale(0.85);
+            }
+        }
+
+        .hero h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(48px, 7vw, 96px);
+            font-weight: 800;
+            line-height: 1.0;
+            letter-spacing: -3px;
+            max-width: 900px;
+            margin-bottom: 28px;
+            animation: fadeInUp .8s ease .1s both;
+        }
+
+        .hero h1 .highlight {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 18px;
+            color: var(--muted2);
+            max-width: 560px;
+            margin-bottom: 48px;
+            line-height: 1.7;
+            animation: fadeInUp .8s ease .2s both;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: fadeInUp .8s ease .3s both;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--primary);
+            color: #fff;
+            padding: 14px 32px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 15px;
+            font-family: 'Syne', sans-serif;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 0 40px var(--primary-glow);
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 60px var(--primary-glow);
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: transparent;
+            color: var(--text);
+            padding: 14px 32px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 15px;
+            font-family: 'Syne', sans-serif;
+            text-decoration: none;
+            border: 1px solid var(--border-hover);
+            cursor: pointer;
+            transition: border-color .2s, background .2s;
+        }
+
+        .btn-secondary:hover {
+            background: var(--surface);
+            border-color: var(--primary);
+        }
+
+        /* ── STATS BAR ── */
+        .stats-bar {
+            display: flex;
+            gap: 0;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            margin: 72px auto 0;
+            max-width: 700px;
+            background: var(--surface);
+            animation: fadeInUp .8s ease .4s both;
+        }
+
+        .stat-item {
+            flex: 1;
+            padding: 24px 32px;
+            text-align: center;
+            border-right: 1px solid var(--border);
+        }
+
+        .stat-item:last-child {
+            border-right: none;
+        }
+
+        .stat-num {
+            font-family: 'Syne', sans-serif;
+            font-size: 32px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--muted);
+            font-family: 'DM Mono', monospace;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+
+        /* ── SECTION ── */
+        section {
+            position: relative;
+            z-index: 1;
+            padding: 100px 24px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 2px;
+            color: var(--primary);
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(32px, 4vw, 52px);
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            line-height: 1.1;
+            margin-bottom: 20px;
+        }
+
+        .section-sub {
+            font-size: 16px;
+            color: var(--muted2);
+            max-width: 520px;
+            line-height: 1.7;
+        }
+
+        /* ── FEATURE GRID ── */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 64px;
+        }
+
+        @media (max-width: 900px) {
+            .feature-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .feature-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px;
+            transition: border-color .2s, transform .2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--cyan));
+            opacity: 0;
+            transition: opacity .2s;
+        }
+
+        .feature-card:hover {
+            border-color: var(--border-hover);
+            transform: translateY(-4px);
+        }
+
+        .feature-card:hover::before {
+            opacity: 1;
+        }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            margin-bottom: 20px;
+        }
+
+        .feature-card h3 {
+            font-family: 'Syne', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            font-size: 14px;
+            color: var(--muted2);
+            line-height: 1.6;
+        }
+
+        /* ── SOURCES ── */
+        .sources-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-top: 48px;
+        }
+
+        @media (max-width: 700px) {
+            .sources-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .source-chip {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: border-color .2s;
+        }
+
+        .source-chip:hover {
+            border-color: var(--primary);
+        }
+
+        .source-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        /* ── LIVE DEMO SECTION ── */
+        .demo-section {
+            padding: 100px 24px;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .demo-inner {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .demo-panel {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            overflow: hidden;
+            margin-top: 48px;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6);
+        }
+
+        .demo-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 24px;
+            background: var(--surface2);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .dot-r {
+            background: #f87171;
+        }
+
+        .dot-y {
+            background: #fbbf24;
+        }
+
+        .dot-g {
+            background: #4ade80;
+        }
+
+        .demo-url {
+            flex: 1;
+            background: var(--surface);
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-family: 'DM Mono', monospace;
+            font-size: 12px;
+            color: var(--muted2);
+            margin-left: 8px;
+        }
+
+        .demo-form {
+            padding: 32px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .demo-form {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .demo-input-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .demo-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 1px;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        .demo-input {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            outline: none;
+            transition: border-color .2s;
+            width: 100%;
+        }
+
+        .demo-input:focus {
+            border-color: var(--primary);
+        }
+
+        .demo-select {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            outline: none;
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .demo-filters {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .filter-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 100px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--muted2);
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all .2s;
+            user-select: none;
+        }
+
+        .filter-toggle.active {
+            background: rgba(124, 106, 247, 0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .search-btn {
+            grid-column: 1 / -1;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            font-family: 'Syne', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity .2s, transform .2s;
+            box-shadow: 0 0 30px var(--primary-glow);
+        }
+
+        .search-btn:hover {
+            opacity: 0.85;
+            transform: translateY(-1px);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ── RESULTS ── */
+        #results-container {
+            padding: 0 32px 32px;
+        }
+
+        .results-meta {
+            font-family: 'DM Mono', monospace;
+            font-size: 12px;
+            color: var(--muted);
+            padding: 16px 0;
+            border-top: 1px solid var(--border);
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-count {
+            font-weight: 500;
+            color: var(--cyan);
+        }
+
+        .job-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 600px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 4px 4px 8px 2px;
+        }
+
+        .job-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .job-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .job-list::-webkit-scrollbar-thumb {
+            background: var(--border-hover);
+            border-radius: 4px;
+        }
+
+        .job-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px 20px;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 14px;
+            align-items: start;
+            cursor: pointer;
+            position: relative;
+            overflow: visible;
+            isolation: isolate;
+            text-decoration: none;
+            color: inherit;
+            transform: translateY(0);
+            transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease !important;
+            z-index: 0;
+        }
+
+        .job-card:hover {
+            border-color: var(--border-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            z-index: 1;
+        }
+
+        .job-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Syne', sans-serif;
+            font-size: 18px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .job-info {
+            min-width: 0;
+        }
+
+        .job-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+
+        .job-company {
+            font-size: 13px;
+            color: var(--muted2);
+            margin-bottom: 8px;
+        }
+
+        .job-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .meta-tag {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--muted2);
+        }
+
+        .source-badge {
+            font-family: 'DM Mono', monospace;
+            font-size: 9px;
+            letter-spacing: 1px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        .job-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .match-score {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--green);
+            background: rgba(74, 222, 128, 0.1);
+            border: 1px solid rgba(74, 222, 128, 0.25);
+            padding: 3px 10px;
+            border-radius: 100px;
+        }
+
+        .apply-btn {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            color: var(--primary);
+            background: rgba(124, 106, 247, 0.1);
+            border: 1px solid rgba(124, 106, 247, 0.25);
+            padding: 5px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: background .2s;
+        }
+
+        .apply-btn:hover {
+            background: rgba(124, 106, 247, 0.2);
+        }
+
+        /* Loading shimmer */
+        .shimmer {
+            background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.4s infinite;
+            border-radius: 14px;
+            height: 80px;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0;
+            }
+
+            100% {
+                background-position: -200% 0;
+            }
+        }
+
+        /* ── COVER LETTER PANEL ── */
+        .cover-section {
+            padding: 100px 24px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .cover-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px;
+            margin-top: 48px;
+        }
+
+        .cover-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .cover-form {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .cover-output {
+            margin-top: 24px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            font-size: 14px;
+            color: var(--muted2);
+            line-height: 1.8;
+            min-height: 100px;
+            white-space: pre-wrap;
+            font-family: 'Inter', sans-serif;
+            display: none;
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            color: var(--muted2);
+            cursor: pointer;
+            font-family: 'DM Mono', monospace;
+            transition: border-color .2s, color .2s;
+        }
+
+        .copy-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            position: relative;
+            z-index: 1;
+            padding: 60px 24px;
+            border-top: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .footer-brand {
+            font-family: 'Syne', sans-serif;
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .footer-brand span {
+            color: var(--primary);
+        }
+
+        .footer-sub {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 32px;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap;
+            margin-bottom: 32px;
+        }
+
+        .footer-links a {
+            font-size: 13px;
+            color: var(--muted2);
+            text-decoration: none;
+            transition: color .2s;
+        }
+
+        .footer-links a:hover {
+            color: #fff;
+        }
+
+        .footer-copy {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        /* ── ANIMATIONS ── */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity .6s ease, transform .6s ease;
+        }
+
+        .fade-in.visible {
+            opacity: 1;
+            transform: none;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            background: var(--surface);
+            border: 1px solid var(--primary);
+            border-radius: 12px;
+            padding: 14px 20px;
+            font-size: 14px;
+            font-family: 'DM Mono', monospace;
+            color: var(--primary);
+            z-index: 999;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        .toast.show {
+            display: flex;
+            animation: slideIn .3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ── THEME TOGGLE BUTTON ── */
+        .theme-toggle {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--muted2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all .2s;
+            flex-shrink: 0;
+            margin-left: 8px;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-glow);
+        }
+
+        .theme-toggle .icon-sun {
+            display: none;
+        }
+
+        .theme-toggle .icon-moon {
+            display: block;
+        }
+
+        [data-theme="light"] .theme-toggle .icon-sun {
+            display: block;
+        }
+
+        [data-theme="light"] .theme-toggle .icon-moon {
+            display: none;
+        }
+
+        /* Light mode body grid fix */
+        [data-theme="light"] body::before {
+            background-image:
+                linear-gradient(rgba(109, 86, 245, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(109, 86, 245, 0.06) 1px, transparent 1px);
+        }
+
+        [data-theme="light"] nav {
+            background: rgba(248, 250, 252, 0.85);
+        }
+
+        [data-theme="light"] .hero::before {
+            background: radial-gradient(ellipse at center, rgba(109, 86, 245, 0.12) 0%, transparent 70%);
+        }
+
+        [data-theme="light"] .nav-links a:hover {
+            color: #0f172a;
+        }
+
+        [data-theme="light"] .footer-links a:hover {
+            color: #0f172a;
+        }
+
+        /* ── LIGHT MODE: Section & Card Visibility Fixes ── */
+
+        /* Make the grid much more subtle so it doesn't compete with content */
+        [data-theme="light"] body::before {
+            background-image:
+                linear-gradient(rgba(109, 86, 245, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(109, 86, 245, 0.04) 1px, transparent 1px);
+            opacity: 0.6;
+        }
+
+        /* Feature cards: crisp white with a real drop shadow */
+        [data-theme="light"] .feature-card {
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.07);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        [data-theme="light"] .feature-card:hover {
+            box-shadow: 0 8px 30px rgba(109, 86, 245, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+            border-color: rgba(109, 86, 245, 0.25);
+        }
+
+        /* Feature section background: light warm gray to separate from hero */
+        [data-theme="light"] #features {
+            background: #f0f2f8;
+            border-radius: 0;
+            padding: 100px 48px;
+            max-width: 100%;
+            margin: 0;
+        }
+
+        /* Sources section: pure white band */
+        [data-theme="light"] #sources {
+            background: #ffffff;
+            padding: 80px 48px;
+            max-width: 100%;
+            margin: 0;
+        }
+
+        /* Source chips: white with real border */
+        [data-theme="light"] .source-chip {
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="light"] .source-chip:hover {
+            border-color: var(--primary);
+            box-shadow: 0 2px 10px rgba(109, 86, 245, 0.12);
+        }
+
+        /* Demo section: darker slate background to stand out */
+        [data-theme="light"] .demo-section {
+            background: #e8ecf4;
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        /* Demo panel: crisp white with strong shadow */
+        [data-theme="light"] .demo-panel {
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1), 0 4px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        [data-theme="light"] .demo-header {
+            background: #f1f5f9;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        [data-theme="light"] .demo-form {
+            background: #ffffff;
+        }
+
+        [data-theme="light"] .demo-input {
+            background: #f8fafc;
+            border-color: rgba(0, 0, 0, 0.12);
+            color: #0f172a;
+        }
+
+        [data-theme="light"] .demo-input:focus {
+            background: #ffffff;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(109, 86, 245, 0.1);
+        }
+
+        [data-theme="light"] .demo-select {
+            background: #f8fafc;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            color: #0f172a;
+        }
+
+        [data-theme="light"] .demo-url {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        /* Job cards in results */
+        [data-theme="light"] .job-card {
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        [data-theme="light"] .job-card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            border-color: rgba(109, 86, 245, 0.2);
+        }
+
+        /* AI cover letter section */
+        [data-theme="light"] .cover-section {
+            background: #f0f2f8;
+        }
+
+        [data-theme="light"] .cover-panel {
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+        }
+
+        [data-theme="light"] .cover-output {
+            background: #f8fafc;
+            border-color: rgba(0, 0, 0, 0.08);
+            color: #0f172a;
+        }
+
+        /* Stats bar */
+        [data-theme="light"] .stats-bar {
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+        }
+
+        [data-theme="light"] .stat-item {
+            border-right-color: rgba(0, 0, 0, 0.06);
+        }
+
+        /* Filter toggle chips */
+        [data-theme="light"] .filter-toggle {
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            color: #475569;
+        }
+
+        [data-theme="light"] .filter-toggle.active {
+            background: rgba(109, 86, 245, 0.08);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* Footer - differentiate from page bg */
+        [data-theme="light"] footer {
+            background: #e8ecf4;
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        /* Stats bar border separator within items */
+        [data-theme="light"] .stat-num {
+            color: #0f172a;
+        }
+
+        /* Hero badge */
+        [data-theme="light"] .hero-badge {
+            background: rgba(8, 145, 178, 0.08);
+            border-color: rgba(8, 145, 178, 0.3);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">✓ Copied to clipboard</div>
+
+    <!-- ── NAVBAR ── -->
+    <nav>
+        <a href="#home" class="nav-brand">
+            <span>Job</span><span>Radar</span>
+            <span class="nav-badge">BETA</span>
+        </a>
+        <div class="nav-links">
+            <a href="#home" class="nav-home">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+                Home
+            </a>
+            <a href="#features">Features</a>
+            <a href="#sources">Sources</a>
+            <a href="#live-demo">Live Demo</a>
+            <a href="#ai-cover">AI Cover Letter</a>
+            <a href="#live-demo" class="nav-cta">Try Now →</a>
+            <!-- Dark / Light mode toggle -->
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode"
+                aria-label="Toggle theme">
+                <!-- Moon icon (shown in dark mode) -->
+                <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+                <!-- Sun icon (shown in light mode) -->
+                <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5" />
+                    <line x1="12" y1="1" x2="12" y2="3" />
+                    <line x1="12" y1="21" x2="12" y2="23" />
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                    <line x1="1" y1="12" x2="3" y2="12" />
+                    <line x1="21" y1="12" x2="23" y2="12" />
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                </svg>
+            </button>
+            <button class="nav-settings-btn" onclick="openSettings()" title="Settings">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path
+                        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+                    </path>
+                </svg>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Settings Panel -->
+    <div class="settings-overlay" id="settingsOverlay" onclick="closeSettings()"></div>
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-top">
+            <h2 style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;">Settings</h2>
+            <button class="settings-close" onclick="closeSettings()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="settings-group">
+            <div class="settings-group-label">Backend Connection</div>
+            <div class="settings-row">
+                <span>API Endpoint</span>
+                <span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--cyan);">localhost:8080</span>
+            </div>
+            <div class="settings-row">
+                <span>Server Status</span>
+                <span style="color:var(--green);font-size:13px;display:flex;align-items:center;gap:6px;">
+                    <span
+                        style="width:8px;height:8px;background:var(--green);border-radius:50%;box-shadow:0 0 6px var(--green);display:inline-block;"></span>
+                    Online
+                </span>
+            </div>
+        </div>
+        <div class="settings-group">
+            <div class="settings-group-label">Search Preferences</div>
+            <div class="settings-row"><span>Smart Caching (15 min TTL)</span><label class="toggle"><input
+                        type="checkbox" checked><span class="toggle-track"></span></label></div>
+            <div class="settings-row"><span>Auto-deduplication</span><label class="toggle"><input type="checkbox"
+                        checked><span class="toggle-track"></span></label></div>
+            <div class="settings-row"><span>Show scraper errors</span><label class="toggle"><input type="checkbox"><span
+                        class="toggle-track"></span></label></div>
+        </div>
+        <div class="settings-group">
+            <div class="settings-group-label">AI Cover Letter</div>
+            <div class="settings-row"><span>Default Experience</span>
+                <select
+                    style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:white;padding:6px 10px;border-radius:6px;font-size:13px;">
+                    <option>Fresher</option>
+                    <option>Mid-level</option>
+                    <option>Senior</option>
+                </select>
+            </div>
+        </div>
+        <div class="settings-group">
+            <div class="settings-group-label">About JobRadar</div>
+            <div class="settings-row"><span>Version</span><span style="color:var(--muted2);font-size:13px;">v2.0
+                    VIP</span></div>
+            <div class="settings-row"><span>Active Sources</span><span style="color:var(--muted2);font-size:13px;">9
+                    Platforms</span></div>
+            <div class="settings-row"><span>Backend Runtime</span><span style="color:var(--muted2);font-size:13px;">Go
+                    1.21+</span></div>
+        </div>
+    </div>
+
+    <!-- ── HERO ── -->
+    <div class="hero" id="home">
+        <div class="hero-badge">// Real-time job intelligence platform</div>
+
+        <h1>
+            Find Your Dream Role<br />
+            in <span class="highlight">Seconds, Not Hours.</span>
+        </h1>
+
+        <p>AI-powered job aggregation across 8+ sources. Resume matching, cover letter generation, and application
+            tracking — all in one place.</p>
+
+        <div class="hero-actions">
+            <a href="#live-demo" class="btn-primary">
+                ⚡ Try Live Search
+            </a>
+            <a href="/" class="btn-secondary">
+                📱 Open Mobile App
+            </a>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-num">8+</div>
+                <div class="stat-label">Job Sources</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num">AI</div>
+                <div class="stat-label">Resume Match</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num">∞</div>
+                <div class="stat-label">Cover Letters</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num">&lt;2s</div>
+                <div class="stat-label">Search Speed</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── FEATURES ── -->
+    <section id="features">
+        <p class="section-label fade-in">// Why JobRadar?</p>
+        <h2 class="section-title fade-in">Everything You Need<br />to Land the Job.</h2>
+        <p class="section-sub fade-in">Built for students and professionals who are serious about their job search — no
+            fluff, just results.</p>
+
+        <div class="feature-grid">
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:rgba(124,106,247,0.1);">🔍</div>
+                <h3>Multi-Source Aggregation</h3>
+                <p>Scrapes Internshala, TimesJobs, Shine, Naukri, Greenhouse, Lever, Arbeitnow, and Jobicy
+                    simultaneously in real-time.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:rgba(74,222,128,0.1);">🤖</div>
+                <h3>AI Resume Matching</h3>
+                <p>Upload your PDF and our AI extracts keywords from it, then scores every job result with a % match so
+                    you apply smarter.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:rgba(34,211,238,0.1);">✉️</div>
+                <h3>AI Cover Letter Generator</h3>
+                <p>Powered by Groq's Llama 3.3-70B. Generates a tailored, professional 3-paragraph cover letter for any
+                    job in seconds.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:rgba(251,191,36,0.1);">📋</div>
+                <h3>Application Tracker</h3>
+                <p>Kanban-style board to track your saved jobs through Saved → Applied → Interviewing → Offer stages.
+                </p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:rgba(248,113,113,0.1);">⚡</div>
+                <h3>Smart Filters</h3>
+                <p>Filter by Remote, Internship, Fresher/Entry Level, Experience. Sort by relevance or recency.
+                    Real-time results.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:rgba(124,106,247,0.1);">💾</div>
+                <h3>Intelligent Caching</h3>
+                <p>Results cached for 15 minutes so repeat searches on the same keyword are instant — even across
+                    devices.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── SOURCES ── -->
+    <section id="sources" style="padding-top:0;">
+        <p class="section-label fade-in">// Live Scrapers</p>
+        <h2 class="section-title fade-in">Powered by<br />8+ Job Boards.</h2>
+        <div class="sources-grid">
+            <div class="source-chip fade-in"><span class="source-dot"
+                    style="background:#f97316;box-shadow:0 0 6px #f97316;"></span>Internshala</div>
+            <div class="source-chip fade-in"><span class="source-dot"
+                    style="background:#22d3ee;box-shadow:0 0 6px #22d3ee;"></span>TimesJobs</div>
+            <div class="source-chip fade-in"><span class="source-dot"
+                    style="background:#a78bfa;box-shadow:0 0 6px #a78bfa;"></span>Shine</div>
+            <div class="source-chip fade-in"><span class="source-dot"
+                    style="background:#4ade80;box-shadow:0 0 6px #4ade80;"></span>Greenhouse</div>
+            <div class="source-chip fade-in"><span class="source-dot"
+                    style="background:#60a5fa;box-shadow:0 0 6px #60a5fa;"></span>Lever</div>
+            <div class="source-chip fade-in"><span class="source-dot"
+                    style="background:#f472b6;box-shadow:0 0 6px #f472b6;"></span>Arbeitnow</div>
+            <div class="source-chip fade-in"><span class="source-dot"
+                    style="background:#fbbf24;box-shadow:0 0 6px #fbbf24;"></span>Jobicy</div>
+            <div class="source-chip fade-in"><span class="source-dot"
+                    style="background:#34d399;box-shadow:0 0 6px #34d399;"></span>+More</div>
+        </div>
+    </section>
+
+    <!-- ── LIVE DEMO ── -->
+    <div class="demo-section" id="live-demo">
+        <div class="demo-inner">
+            <p class="section-label fade-in">// Live API</p>
+            <h2 class="section-title fade-in">Search <span class="highlight">Real Jobs</span><br />Right Now.</h2>
+            <p class="section-sub fade-in">Hitting our live Go backend. No mocks. Real scraped results.</p>
+
+            <div class="demo-panel fade-in">
+                <div class="demo-header">
+                    <span class="dot dot-r"></span>
+                    <span class="dot dot-y"></span>
+                    <span class="dot dot-g"></span>
+                    <div class="demo-url">GET /api/search?keyword=...&amp;location=...</div>
+                </div>
+
+                <div class="demo-form">
+                    <div class="demo-input-wrap">
+                        <label class="demo-label">Job Title / Keyword</label>
+                        <input id="keyword" class="demo-input" type="text" placeholder="Business Analyst, GenAI, SDE..."
+                            value="Business Analyst" />
+                    </div>
+                    <div class="demo-input-wrap">
+                        <label class="demo-label">Location</label>
+                        <input id="location" class="demo-input" type="text"
+                            placeholder="Pune, Mumbai, Bangalore, Remote..." value="Pune" />
+                    </div>
+                    <div class="demo-input-wrap">
+                        <label class="demo-label">Sort By</label>
+                        <select id="sort" class="demo-select">
+                            <option value="">Default</option>
+                            <option value="recent">Most Recent</option>
+                        </select>
+                    </div>
+                    <div class="demo-input-wrap">
+                        <label class="demo-label">Experience</label>
+                        <select id="exp" class="demo-select">
+                            <option value="any">Any Level</option>
+                            <option value="fresher">Fresher / Entry</option>
+                            <option value="senior">Senior / Lead</option>
+                        </select>
+                    </div>
+                    <div class="demo-filters">
+                        <button class="filter-toggle" data-key="remote" onclick="toggleFilter(this)">🌐 Remote
+                            Only</button>
+                        <button class="filter-toggle" data-key="internship" onclick="toggleFilter(this)">🎓
+                            Internships</button>
+                    </div>
+                    <button class="search-btn" id="search-btn" onclick="doSearch()">⚡ Search Jobs</button>
+                </div>
+
+                <div id="results-container" style="display:none;">
+                    <div class="results-meta">
+                        <span id="result-count" class="result-count">0 jobs found</span>
+                        <span id="result-time" style="color:var(--muted)">–</span>
+                    </div>
+                    <div class="job-list" id="job-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── AI COVER LETTER ── -->
+    <div class="cover-section" id="ai-cover">
+        <p class="section-label fade-in">// Powered by Groq Llama 3.3</p>
+        <h2 class="section-title fade-in">Generate a <span class="highlight">Cover Letter</span><br />in 3 Seconds.</h2>
+        <p class="section-sub fade-in">Tailored. Professional. No fluff. Just paste the job and let AI do the work.</p>
+
+        <div class="cover-panel fade-in">
+            <div class="cover-form">
+                <div class="demo-input-wrap">
+                    <label class="demo-label">Job Title</label>
+                    <input id="cl-title" class="demo-input" type="text" placeholder="e.g. Backend Engineer" />
+                </div>
+                <div class="demo-input-wrap">
+                    <label class="demo-label">Company</label>
+                    <input id="cl-company" class="demo-input" type="text" placeholder="e.g. Stripe" />
+                </div>
+                <div class="demo-input-wrap" style="grid-column: 1 / -1;">
+                    <label class="demo-label">Your Key Skills (comma separated)</label>
+                    <input id="cl-skills" class="demo-input" type="text"
+                        placeholder="e.g. Go, REST APIs, PostgreSQL, System Design" />
+                </div>
+                <div class="demo-input-wrap">
+                    <label class="demo-label">Experience Level</label>
+                    <select id="cl-exp" class="demo-select">
+                        <option value="Fresher">Fresher</option>
+                        <option value="1-2 years">1-2 Years</option>
+                        <option value="3-5 years" selected>3-5 Years</option>
+                        <option value="5+ years">5+ Years</option>
+                    </select>
+                </div>
+                <div class="demo-input-wrap">
+                    <button class="search-btn" id="cl-btn" onclick="generateCoverLetter()"
+                        style="margin-top:auto; grid-column: 1;">✉️ Generate Cover Letter</button>
+                </div>
+            </div>
+
+            <div class="cover-output" id="cover-output">
+                <button class="copy-btn" onclick="copyCoverLetter()">Copy</button>
+                <span id="cover-text"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── FOOTER ── -->
+    <footer>
+        <div class="footer-brand">Job<span>Radar</span></div>
+        <p class="footer-sub">Real-time job intelligence. Built with Go + Flutter + Groq AI.</p>
+        <div class="footer-links">
+            <a href="#features">Features</a>
+            <a href="#live-demo">Live Demo</a>
+            <a href="#ai-cover">Cover Letter</a>
+            <a href="/">Mobile App</a>
+            <a href="/tester">API Tester</a>
+        </div>
+        <p class="footer-copy">© 2026 JobRadar — Built by Sarthak</p>
+    </footer>
+
+    <script>
+        // ── State ──────────────────────────────────────────────────────────────────
+        const activeFilters = { remote: false, internship: false };
+        const SOURCE_COLORS = {
+            internshala: '#f97316',
+            timesjobs: '#22d3ee',
+            shine: '#a78bfa',
+            greenhouse: '#4ade80',
+            lever: '#60a5fa',
+            arbeitnow: '#f472b6',
+            jobicy: '#fbbf24',
+        };
+
+        function getColor(source) {
+            return SOURCE_COLORS[source.toLowerCase()] || '#7c6af7';
+        }
+
+        // ── Filters ────────────────────────────────────────────────────────────────
+        function toggleFilter(btn) {
+            const key = btn.dataset.key;
+            activeFilters[key] = !activeFilters[key];
+            btn.classList.toggle('active', activeFilters[key]);
+        }
+
+        // ── Search ─────────────────────────────────────────────────────────────────
+        async function doSearch() {
+            const keyword = document.getElementById('keyword').value.trim();
+            const location = document.getElementById('location').value.trim();
+            const sort = document.getElementById('sort').value;
+            const exp = document.getElementById('exp').value;
+
+            if (!keyword) return;
+
+            const btn = document.getElementById('search-btn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Searching...';
+
+            const rc = document.getElementById('results-container');
+            const jl = document.getElementById('job-list');
+            rc.style.display = 'block';
+            jl.innerHTML = '<div class="shimmer"></div><div class="shimmer" style="margin-top:12px;opacity:.7"></div><div class="shimmer" style="margin-top:12px;opacity:.5"></div>';
+
+            let url = `/api/search?keyword=${encodeURIComponent(keyword)}&location=${encodeURIComponent(location)}`;
+            if (activeFilters.remote) url += '&remote=true';
+            if (activeFilters.internship) url += '&type=internship';
+            if (sort) url += `&sort=${sort}`;
+            if (exp && exp !== 'any') url += `&exp=${exp}`;
+
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                renderResults(data);
+            } catch (e) {
+                jl.innerHTML = `<div style="padding:24px;text-align:center;color:var(--red);font-family:'DM Mono',monospace;font-size:13px;">⚠ Could not connect to backend.<br/>Make sure the Go server is running.</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '⚡ Search Jobs';
+            }
+        }
+
+        function renderResults(data) {
+            const jobs = data.jobs || [];
+            document.getElementById('result-count').textContent = `${data.total || jobs.length} jobs found`;
+            document.getElementById('result-time').textContent = data.duration || '';
+
+            const jl = document.getElementById('job-list');
+            if (!jobs.length) {
+                jl.innerHTML = `<div style="padding:40px;text-align:center;color:var(--muted);font-size:14px;">No jobs found. Try different keywords.</div>`;
+                return;
+            }
+
+            jl.innerHTML = '';
+            jobs.slice(0, 50).forEach(job => {
+                const color = getColor(job.source);
+                const initial = (job.company || '?')[0].toUpperCase();
+                const card = document.createElement('a');
+                card.className = 'job-card';
+                card.href = job.link || '#';
+                card.target = '_blank';
+                card.rel = 'noopener';
+                card.innerHTML = `
+        <div class="job-avatar" style="background:${color}1a;border:1px solid ${color}33;">
+          <span style="color:${color};">${initial}</span>
+        </div>
+        <div class="job-info">
+          <div class="job-title">${job.title || 'N/A'}</div>
+          <div class="job-company">${job.company || 'Unknown Company'}</div>
+          <div class="job-meta">
+            ${job.location ? `<span class="meta-tag">📍 ${job.location}</span>` : ''}
+            ${job.experience && job.experience !== 'Not specified' ? `<span class="meta-tag">💼 ${job.experience}</span>` : ''}
+            ${job.salary && job.salary !== 'Not disclosed' ? `<span class="meta-tag">💰 ${job.salary}</span>` : ''}
+            <span class="source-badge" style="background:${color}1a;color:${color};border:1px solid ${color}33;">${job.source}</span>
+          </div>
+        </div>
+        <div class="job-right">
+          ${job.match_score > 0 ? `<span class="match-score">✦ ${job.match_score}% match</span>` : ''}
+          <span class="apply-btn">Apply →</span>
+        </div>
+      `;
+                jl.appendChild(card);
+            });
+        }
+
+        // ── Cover Letter ────────────────────────────────────────────────────────────
+        async function generateCoverLetter() {
+            const title = document.getElementById('cl-title').value.trim();
+            const company = document.getElementById('cl-company').value.trim();
+            const skillsRaw = document.getElementById('cl-skills').value.trim();
+            const exp = document.getElementById('cl-exp').value;
+
+            if (!title || !company) {
+                alert('Please fill in Job Title and Company.');
+                return;
+            }
+
+            const btn = document.getElementById('cl-btn');
+            btn.disabled = true;
+            btn.textContent = '✨ Generating...';
+
+            const skills = skillsRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+            try {
+                const res = await fetch('/api/cover-letter', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ job_title: title, company, skill_set: skills, experience: exp })
+                });
+                const data = await res.json();
+                const outputEl = document.getElementById('cover-output');
+                const textEl = document.getElementById('cover-text');
+                textEl.textContent = data.cover_letter || 'Error generating cover letter.';
+                outputEl.style.display = 'block';
+                outputEl.style.color = 'var(--text)';
+            } catch (e) {
+                alert('Failed to generate cover letter. Check if backend is running.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '✉️ Generate Cover Letter';
+            }
+        }
+
+        function copyCoverLetter() {
+            const text = document.getElementById('cover-text').textContent;
+            navigator.clipboard.writeText(text).then(() => showToast());
+        }
+
+        function showToast() {
+            const t = document.getElementById('toast');
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        // ── Scroll Animations ──────────────────────────────────────────────────────
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    e.target.classList.add('visible');
+                    observer.unobserve(e.target);
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+        // Enter key triggers search
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && (document.activeElement.id === 'keyword' || document.activeElement.id === 'location')) {
+                doSearch();
+            }
+            if (e.key === 'Escape') {
+                closeSettings();
+            }
+        });
+
+        // ── Theme Toggle ───────────────────────────────────────────────────────────
+        (function () {
+            const saved = localStorage.getItem('jr-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', saved);
+        })();
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const current = html.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            localStorage.setItem('jr-theme', next);
+        }
+
+        // ── Settings Panel ─────────────────────────────────────────────────────────
+        function openSettings() {
+            document.getElementById('settingsPanel').classList.add('open');
+            document.getElementById('settingsOverlay').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsPanel').classList.remove('open');
+            document.getElementById('settingsOverlay').style.display = 'none';
+            document.body.style.overflow = '';
+        }
+
+        function goHome() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+
+</html>
