@@ -1,99 +1,136 @@
-# JobRadar 🎯
+# 🎯 JobRadar
 
-**JobRadar** is a powerful, real-time job aggregation and analysis platform built with a high-performance Go backend and a sleek, responsive Flutter mobile application. It streamlines the job hunt by scraping multiple sources concurrently and leveraging AI-driven resume matching and cover letter generation.
+Real-time job search across multiple sources, with resume matching, AI cover letters and an application tracker. A Go backend and a Flutter mobile app.
+
+![Go](https://img.shields.io/badge/backend-Go-00ADD8?logo=go&logoColor=white)
+![Flutter](https://img.shields.io/badge/mobile-Flutter-02569B?logo=flutter&logoColor=white)
+![Docker](https://img.shields.io/badge/deploy-Docker-2496ED?logo=docker&logoColor=white)
+![Status](https://img.shields.io/badge/status-in%20development-yellow)
+
+> 📸 **Screenshots / demo coming soon.** Add images to a `docs/` folder and link them here:
+>
+> | Search | Resume match | Tracker |
+> |--------|--------------|---------|
+> | _screenshot_ | _screenshot_ | _screenshot_ |
+>
+> 🎬 Demo video: _link here_
 
 ---
+
+## ✨ Features
+
+- 🔍 **Live job aggregation.** One search fires concurrent scrapers (goroutines) and merges and deduplicates the results.
+  Sources: Internshala, TimesJobs, Shine, Lever, Greenhouse, Workday, Arbeitnow and Jobicy.
+- 🧠 **Resume matcher.** Upload a PDF resume. The backend extracts the text, finds skills by keyword, and scores jobs against it. Each job card shows a **% match** with `Matched` and `Missing` skill tags.
+- ✍️ **AI cover letters.** An "Auto Cover Letter" button on each job calls `/api/cover-letter`, which uses the Groq API (`llama-3.3-70b-versatile`) to draft a letter.
+- 📊 **Application tracker.** Move saved jobs through **Saved ➔ Applied ➔ Interviewing ➔ Offers**. Stored locally with `shared_preferences`.
+- 🎛️ **Filters and sorting.** Remote only, experience level, job type (full-time, contract, internship), and sort by recent or relevance.
+- 🚀 **In-memory cache** with a 15-minute TTL so repeated identical searches are served from memory.
+- 🌐 **Web tester.** A simple browser dashboard served by the backend for trying the API without the mobile app.
 
 ## 🏗️ Architecture
 
-JobRadar uses a modern client-server architecture designed for speed and scalability:
+```
+┌──────────────────────┐   HTTP/JSON   ┌────────────────────────────────┐
+│  Flutter app         │ ────────────▶ │  Go REST API (port 8080)       │
+│  (mobile/)           │               │  (backend/)                    │
+│  search, tracker,    │ ◀──────────── │                                │
+│  resume, cover letter│               │  ├─ scrapers/  (8 sources)     │
+└──────────────────────┘               │  ├─ resume parsing + matching  │
+                                       │  ├─ cache.go  (15 min TTL)     │
+┌──────────────────────┐               │  └─ llm.go    (Groq API)       │
+│  Web tester          │ ────────────▶ │                                │
+│  http://localhost:8080/tester        │                                │
+└──────────────────────┘               └────────────────────────────────┘
+```
 
-*   **Backend (Go/Golang)**: A lightning-fast REST API server that manages concurrent web scraping, PDF resume parsing, in-memory caching, and LLM integrations. It acts as the central intelligence engine, normalizing job data from various platforms.
-*   **Frontend (Flutter/Dart)**: A cross-platform mobile application featuring a stunning dark-mode UI with neon accents. It provides a lag-free experience, handling complex state management for job filtering, sorting, and user application tracking.
-*   **Web Dashboard (HTML/JS)**: Included in the backend is a lightweight browser-based dashboard (`http://localhost:8080`) specifically for rapid API testing without needing to compile the mobile app.
+### API endpoints
 
----
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/api/search` | Search jobs. Query params: `keyword`, `location`, `remote`, `exp`, `type`, `sort` |
+| `POST` | `/api/resume/parse` | Extract text and skills from a PDF resume |
+| `POST` | `/api/resume/match` | Score jobs against a resume |
+| `POST` | `/api/cover-letter` | Generate a cover letter |
+| `GET` | `/api/health` | Health check |
+| `GET` | `/tester` | Web tester page |
 
-## ✨ Key Features
+> Handlers live in `backend/main.go`. Run the server from the `backend/` folder so it can find `static/` and `index.html`.
 
-### 🔍 Real-Time Job Aggregation (Scrapers)
-JobRadar doesn't rely on stale database dumps. When a search is triggered, the Go backend fires off concurrent goroutines to scrape real-time data from:
-*   Internshala
-*   TimesJobs
-*   Shine.com
-*   Lever (Company Career Pages)
-*   Greenhouse (Company Career Pages)
-*   Workday (Company Career Pages)
-*   Arbeitnow (Remote Tech Jobs)
-*   Jobicy (Remote Engineering Jobs)
+### Repository layout
 
-Results are deduplicated in milliseconds before returning to the client.
+```
+jobradar/
+├── backend/             # Go API server
+│   ├── main.go          # routes and handlers
+│   ├── scrapers/        # one scraper per source, plus job and resume helpers
+│   ├── cache.go         # in-memory cache
+│   ├── llm.go           # cover letter generation (Groq)
+│   ├── static/          # static web assets
+│   ├── Dockerfile       # container build
+│   └── railway.toml     # Railway deploy config
+├── mobile/              # Flutter app
+├── web/                 # web build config (index.html, vercel.json)
+└── launch_jobradar.ps1  # Windows helper script
+```
 
-### 🧠 AI Resume Matcher
-Users can upload their PDF resumes directly through the app. 
-1. The Go backend extracts text from the PDF.
-2. A keyword analysis identifies skills.
-3. The server then pulls jobs matching those skills and scores every single job against the resume.
-4. The UI displays an exact **% Resume Match Score**, alongside tags for `Matched` and `Missing` skills for every job card.
+## 🛠️ Tech stack
 
-### ✍️ AI Cover Letter Generator
-Every job card features an "Auto Cover Letter" button. Triggering this sends the job's title, company, required skills, and the user's experience level to the backend `/api/cover-letter` endpoint, which utilizes an LLM (Large Language Model) integration to instantly draft a highly targeted, personalized cover letter displayed in a bottom-sheet modal.
+| Part | Tech |
+|------|------|
+| Backend | Go, `github.com/ledongthuc/pdf` for PDF parsing, `sync.RWMutex` map for caching |
+| Mobile | Flutter, `http`, `shared_preferences`, `google_fonts`, `file_picker` |
+| AI | Groq API |
+| Deploy | Docker, Railway config |
 
-### 📊 Application Tracker (Kanban Board)
-JobRadar isn't just a search engine; it's a CRM for job hunters. The app includes a dedicated `TrackerScreen`.
-*   Users can save jobs locally.
-*   Jobs can be seamlessly moved between stages: **Saved ➔ Applied ➔ Interviewing ➔ Offers**.
-*   State is maintained persistently using local `SharedPreferences`.
+## 🚀 Getting started
 
-### 🎛️ Advanced Filtering Engine
-Both the Backend and Frontend support deep filtering to cut through the noise:
-*   **Remote Only**: Only returns jobs allowing remote work.
-*   **Experience Level**: Isolates "Fresher/Entry Level" or "Senior/Lead" roles.
-*   **Job Type**: Instantly separates Full-time, Contract, and Internships.
-*   **Sorting**: Sort by "Recent" (calculating timestamps across sources) or by "Relevance" (Match Score).
+Clone the repo and run all commands from the repo root. Paths below are relative, so it works from any folder.
 
-### 🚀 High-Performance Caching
-To prevent IP bans from scrapers and ensure a snappy UX, the backend utilizes an intelligent In-Memory Cache with a 15-minute Time-to-Live (TTL). Repeated identical searches (factoring in filters) hit the RAM directly, responding in ~2ms.
+```bash
+git clone https://github.com/Hardik-Sonawane/jobradar.git
+cd jobradar
+```
 
----
+### 1. Run the backend
 
-## 🛠️ Tech Stack & Dependencies
+Requires Go (see `backend/go.mod` for the version).
 
-**Backend (c:\jobradar\backend)**
-*   **Language**: Go 1.21+
-*   **pdf Parser**: `github.com/ledongthuc/pdf`
-*   **Caching**: Native Go `sync.RWMutex` Map
-*   **Concurrency**: Go Routines & WaitGroups
-
-**Frontend (c:\jobradar\mobile)**
-*   **Framework**: Flutter SDK
-*   **HTTP Methods**: `http` package
-*   **Local Storage**: `shared_preferences`
-*   **UI/Design**: `google_fonts` (Syne, DMSans, DMMono)
-*   **File Access**: `file_picker`
-
----
-
-## ⚡ Getting Started (Local Development)
-
-### 1. Start the Go Backend
-Ensure you have Go installed on your machine.
 ```bash
 cd backend
 go mod tidy
-go build -o jobradar.exe
-./jobradar.exe
+export GROQ_API_KEY=your_key_here   # needed for cover letters only
+go run .
 ```
-*The server will boot on port 8080.*
 
-### 2. Run the Flutter App
-Ensure you have the Flutter SDK and an Android/iOS emulator running (or a connected physical device).
+On Windows PowerShell use `$env:GROQ_API_KEY = "your_key_here"` instead of `export`.
+
+The server listens on port `8080` by default. Set `PORT` to change it.
+
+### 2. Run the Flutter app
+
+Requires the Flutter SDK and an emulator or a connected device.
+
 ```bash
 cd mobile
 flutter pub get
 flutter run
 ```
 
-### 3. (Alternative) Use the Web Tester
-If you don't have Flutter installed, you can still test the entire system's logic!
-Simply start the Go Backend and visit **`http://localhost:8080`** in Google Chrome to access the JobRadar Web API Dashboard.
+### 3. Or use the web tester
+
+Start the backend, then open <http://localhost:8080/tester> (or <http://localhost:8080> for the static page).
+
+### Docker
+
+```bash
+cd backend
+docker build -t jobradar .
+docker run -p 8080:8080 -e GROQ_API_KEY=your_key_here jobradar
+```
+
+> Note: the Dockerfile builds with `golang:1.21-alpine` while `go.mod` declares Go 1.24.1, so the image build may need its base image bumped.
+
+### Windows launcher script
+
+`launch_jobradar.ps1` starts an Android emulator and the backend. It has hard-coded paths (`C:\jobradar\backend` and `C:\jobradar\mobile`) at the top of the file. Edit the `$backendPath` and `$mobilePath` lines to point at where you cloned the repo before running it.
